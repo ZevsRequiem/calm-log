@@ -19,22 +19,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 header{background:var(--brand);color:#fff;padding:14px 18px 16px;position:sticky;top:0;z-index:5}
 .back{background:#ffffff1f;color:#fff;border:0;border-radius:10px;font:inherit;font-weight:600;min-height:40px;padding:0 14px;margin-bottom:8px;cursor:pointer}
 .back[hidden],#hSub[hidden]{display:none}
-:root{--t-attitude:#4f86c6;--t-behavior:#c07a1e;--t-outburst:#8a3fb8}
+:root{--t-outburst:#6a4fd0}
 .qgrid{display:grid;gap:10px}
 .qb{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;border:0;border-radius:16px;padding:16px 18px;min-height:72px;font:inherit;color:#fff;cursor:pointer;box-shadow:0 2px 0 #0002}
 .qb b{font-size:19px}.qb span{opacity:.9;font-size:14px}
-.qb[data-type=attitude]{background:var(--t-attitude)}.qb[data-type=behavior]{background:var(--t-behavior)}.qb[data-type=outburst]{background:var(--t-outburst)}
+.qb{background:var(--t-outburst);min-height:88px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 6px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;min-height:92px}
 .tile svg{width:28px;height:28px;color:var(--acc)}
-.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.types .chip{border-radius:12px;padding:8px 4px;font-size:14px;line-height:1.2}
-.types .chip[aria-pressed=true]{color:#fff}
-.types .chip[data-t=attitude][aria-pressed=true]{background:var(--t-attitude);border-color:var(--t-attitude)}
-.types .chip[data-t=behavior][aria-pressed=true]{background:var(--t-behavior);border-color:var(--t-behavior)}
-.types .chip[data-t=outburst][aria-pressed=true]{background:var(--t-outburst);border-color:var(--t-outburst)}
-.pill.t{color:#fff;font-weight:600}.pill.t-attitude{background:var(--t-attitude)}.pill.t-behavior{background:var(--t-behavior)}.pill.t-outburst{background:var(--t-outburst)}
-.stat div.k{border-top:4px solid var(--c,var(--line))}
+.wide{width:100%;margin:6px 0}
+.card>b:first-child{display:block;font-size:17px;margin-bottom:4px}
+.ab{font-size:15px;margin:4px 0 8px}
 .big{font-size:clamp(26px,8vw,34px);font-weight:800;line-height:1.1}
 .cont{display:flex;justify-content:space-between;align-items:center;gap:10px}
 header h1{margin:0;font-size:24px;line-height:1.1}
@@ -88,33 +83,26 @@ dialog::backdrop{background:#0008}
 </style>
 </head>
 <body>
-<header><button class="back" id="homeBtn" hidden>‹ Home</button><h1 id="hTitle">Calm Log</h1><p id="hSub">Private: everything stays on this phone.</p></header>
+<header><button class="back" id="homeBtn" hidden>‹ Home</button><h1 id="hTitle">Calm Log</h1><p id="hSub">Private: stays on this phone unless you back it up.</p></header>
 <main>
 
 <section id="s-home">
 <div id="contWrap"></div>
-<span class="lbl" style="margin-top:4px">Log something that just happened</span>
-<div class="qgrid">
- <button class="qb" data-type="attitude"><b>Attitude / mood</b><span>Snappy, rude, sulky, eye-rolling, ignoring you</span></button>
- <button class="qb" data-type="behavior"><b>Acting out</b><span>Defiance, refusing, breaking rules, lying</span></button>
- <button class="qb" data-type="outburst"><b>Full outburst</b><span>Meltdown, screaming, out of control</span></button>
-</div>
+<button class="qb" id="logBtn" style="width:100%;margin-top:4px"><b>+ Log an outburst</b><span>Best done once things are calm, while details are fresh</span></button>
 <div id="glance"></div>
 <div class="tiles">
  <button class="tile" data-go="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History</button>
  <button class="tile" data-go="pat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Patterns</button>
- <button class="tile" data-go="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>Backup</button>
+ <button class="tile" data-go="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
 </div>
 </section>
 
 <section id="s-log" hidden>
-<h2 id="formTitle">Log a moment</h2>
+<h2 id="formTitle">Log an outburst</h2>
 <form id="f" autocomplete="off">
-<span class="lbl" style="margin-top:0">What kind of moment?</span>
-<div class="types" id="type"></div>
 <div class="row">
- <div><label for="date">Date</label><input type="date" id="date" required></div>
- <div><label for="time">Time it started</label><input type="time" id="time" required></div>
+ <div><label for="date" style="margin-top:4px">Date</label><input type="date" id="date" required></div>
+ <div><label for="time" style="margin-top:4px">Time it started</label><input type="time" id="time" required></div>
 </div>
 <span class="lbl">How intense? <span class="hint">1 = upset, 5 = out of control/unsafe</span></span>
 <div class="scale" id="intensity"></div>
@@ -153,9 +141,8 @@ dialog::backdrop{background:#0008}
 
 <section id="s-hist" hidden>
 <h2>History</h2>
-<input type="search" id="q" class="noprint" placeholder="Search words, quotes, triggers" style="margin-bottom:10px">
 <div class="row noprint" style="margin-bottom:12px">
- <select id="tf" aria-label="Kind of moment"><option value="">All kinds</option><option value="attitude">Attitude / mood</option><option value="behavior">Acting out</option><option value="outburst">Full outbursts</option></select>
+ <input type="search" id="q" placeholder="Search">
  <select id="range" aria-label="Period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="0">All time</option></select>
 </div>
 <div id="list"></div>
@@ -168,21 +155,35 @@ dialog::backdrop{background:#0008}
 </section>
 
 <section id="s-more" hidden>
-<h2>Backup &amp; share</h2>
-<p>Entries live only in this phone's browser storage. <b>Back up regularly</b>: if you clear Chrome's data or lose the phone, the log is gone.</p>
-<button class="btn" id="bJson" style="width:100%;margin:6px 0">Download backup file (.json)</button>
-<button class="btn" id="bCsv" style="width:100%;margin:6px 0">Download spreadsheet (.csv)</button>
-<button class="btn" id="bPrint" style="width:100%;margin:6px 0">Print / save PDF summary for therapist</button>
-<label for="imp" class="btn" style="width:100%;margin:6px 0">Restore from backup file</label>
-<input type="file" id="imp" accept=".json,application/json" hidden>
-<h2 style="margin-top:28px">Tips for a useful log</h2>
-<ul>
-<li>Log as soon as things are calm, while the details are fresh.</li>
-<li>Write her words exactly, without interpreting. Therapists find exact wording most useful.</li>
-<li>Note what came <i>before</i> (hunger, transitions, screens, schedule changes), not just the blow-up itself.</li>
-<li>Log the small stuff too (attitude, acting out). Seeing whether small moments build up to big ones is often the most useful pattern.</li>
-</ul>
-<p class="mute">Count: <span id="count">0</span> entries stored.</p>
+<h2>Settings</h2>
+<div class="card">
+ <b>Automatic cloud backup</b>
+ <div class="ab" id="abStatus"></div>
+ <div id="abBtns"></div>
+</div>
+<div class="card">
+ <b>Backup copy</b>
+ <p class="mute" style="margin:0 0 6px">A backup file holds every entry. Restore it on this phone or a new one.</p>
+ <button class="btn wide" id="bSaveAs">Save backup to Drive, Dropbox…</button>
+ <button class="btn wide" id="bJson">Save backup to Downloads</button>
+ <label for="imp" class="btn wide">Restore from a backup file</label>
+ <input type="file" id="imp" accept=".json,application/json" hidden>
+</div>
+<div class="card">
+ <b>Export</b>
+ <button class="btn wide" id="bCsv">Spreadsheet (.csv)</button>
+ <button class="btn wide" id="bPrint">Print / save PDF summary for therapist</button>
+</div>
+<div class="card">
+ <b>Tips for a useful log</b>
+ <ul style="margin:4px 0;padding-left:20px">
+ <li>Log as soon as things are calm, while the details are fresh.</li>
+ <li>Write her words exactly, without interpreting. Therapists find exact wording most useful.</li>
+ <li>Note what came <i>before</i> (hunger, transitions, screens, schedule changes), not just the blow-up itself.</li>
+ <li>Write down how you responded and what helped, so you can see what works.</li>
+ </ul>
+</div>
+<p class="mute">Calm Log 1.2 · <span id="count">0</span> outbursts stored on this phone.</p>
 </section>
 </main>
 
@@ -198,23 +199,23 @@ const KEY='calmlog.v1';
 const TRIG=['Told "no"','Transition / stopping activity','Screen time','Homework / school','Sibling conflict','Bedtime / waking','Hungry','Tired','Overstimulated / noise','Changeover between homes','Plans changed','Felt criticised / embarrassed','Peer / friend issue','Unknown','Other'];
 const BEH=['Yelling','Crying','Name-calling','Slamming / throwing','Hitting / kicking','Breaking things','Running off','Shutting down / silent','Threats','Hurting herself','Talked about not wanting to live'];
 const CTX=['Poor sleep','Missed meal','Missed meds','Busy / rushed day','Bad day at school','Just back from other home','Sick / unwell','Big event coming up'];
-const TYPES=[['attitude','Attitude / mood'],['behavior','Acting out'],['outburst','Full outburst']];
-const TL=Object.fromEntries(TYPES);const typeOf=x=>TL[x.type]?x.type:'outburst';
+const typeOf=x=>['attitude','behavior'].includes(x.type)?x.type:'outburst';
+const live=()=>data.filter(x=>typeOf(x)==='outburst');
 const DANGER=new Set(['Hurting herself','Talked about not wanting to live']);
 const SLOTS=[['Early morning',5,8],['Morning',8,12],['Afternoon',12,16],['After school / evening',16,19],['Night',19,22],['Late night',22,29]];
 const slotOf=t=>{let h=+t.slice(0,2);if(h<5)h+=24;return (SLOTS.find(s=>h>=s[1]&&h<s[2])||SLOTS[0])[0]};
 let data=[];try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Could not save: storage is full or blocked')}};
+const NAT=!!(window.Android&&Android.autoBackupInfo);
+const backupText=()=>JSON.stringify({app:'calmlog',v:1,saved:new Date().toISOString(),entries:data},null,1);
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Could not save: storage is full or blocked')}try{if(NAT&&Android.autoBackupOn())Android.autoBackup(backupText(),false)}catch(e){}};
 if(navigator.storage?.persist)navigator.storage.persist();
-let editId=null,intensity=3,lastDeleted=null,curType='outburst',dirty=false,cur='home';
+let editId=null,intensity=3,lastDeleted=null,dirty=false,cur='home';
 
 const chips=(el,list,cls='')=>{$(el).innerHTML=list.map(t=>`<button type="button" class="chip ${DANGER.has(t)?'danger':''} ${cls}" aria-pressed="false" data-v="${esc(t)}">${esc(t)}</button>`).join('')};
 chips('#triggers',TRIG);chips('#behaviors',BEH);chips('#context',CTX);
-$('#type').innerHTML=TYPES.map(([k,l])=>`<button type="button" class="chip" data-t="${k}" aria-pressed="false">${l}</button>`).join('');
-const setType=t=>{curType=t;document.querySelectorAll('#type .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))};
 $('#intensity').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" class="chip" data-n="${n}" aria-pressed="false">${n}</button>`).join('');
 const setInt=n=>{intensity=n;document.querySelectorAll('#intensity .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n))};
-document.addEventListener('click',e=>{const c=e.target.closest('.chips .chip');if(c){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true');checkSafety()}const i=e.target.closest('#intensity .chip');if(i)setInt(+i.dataset.n);const t=e.target.closest('#type .chip');if(t)setType(t.dataset.t);if(e.target.closest('#f button'))dirty=true});
+document.addEventListener('click',e=>{const c=e.target.closest('.chips .chip');if(c){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true');checkSafety()}const i=e.target.closest('#intensity .chip');if(i)setInt(+i.dataset.n);if(e.target.closest('#f button'))dirty=true});
 $('#f').addEventListener('input',()=>dirty=true);
 const picked=el=>[...document.querySelectorAll(el+' .chip[aria-pressed=true]')].map(b=>b.dataset.v);
 const setPicked=(el,vals)=>document.querySelectorAll(el+' .chip').forEach(b=>b.setAttribute('aria-pressed',vals.includes(b.dataset.v)));
@@ -226,17 +227,17 @@ function checkSafety(){const q=[...document.querySelectorAll('#quotes textarea')
 
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-function resetForm(type){const d=new Date();$('#f').reset();$('#date').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;$('#time').value=`${pad(d.getHours())}:${pad(d.getMinutes())}`;setInt(3);['#triggers','#behaviors','#context'].forEach(s=>setPicked(s,[]));$('#quotes').innerHTML='';addQuote();setType(type||'outburst');editId=null;$('#formTitle').textContent='Log a moment';$('#save').textContent='Save entry';$('#cancelEdit').hidden=true;checkSafety();dirty=false}
+function resetForm(){const d=new Date();$('#f').reset();$('#date').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;$('#time').value=`${pad(d.getHours())}:${pad(d.getMinutes())}`;setInt(3);['#triggers','#behaviors','#context'].forEach(s=>setPicked(s,[]));$('#quotes').innerHTML='';addQuote();editId=null;$('#formTitle').textContent='Log an outburst';$('#save').textContent='Save entry';$('#cancelEdit').hidden=true;checkSafety();dirty=false}
 $('#cancelEdit').onclick=()=>{resetForm();show('hist')};
 
 $('#f').onsubmit=e=>{e.preventDefault();
- const en={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:curType,date:$('#date').value,time:$('#time').value,intensity,duration:$('#dur').value?+$('#dur').value:null,triggers:picked('#triggers'),trigText:$('#trigText').value.trim(),behaviors:picked('#behaviors'),quotes:[...document.querySelectorAll('#quotes textarea')].map(t=>t.value.trim()).filter(Boolean),helped:$('#helped').value.trim(),where:$('#where').value.trim(),who:$('#who').value.trim(),context:picked('#context'),notes:$('#notes').value.trim()};
+ const en={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:'outburst',date:$('#date').value,time:$('#time').value,intensity,duration:$('#dur').value?+$('#dur').value:null,triggers:picked('#triggers'),trigText:$('#trigText').value.trim(),behaviors:picked('#behaviors'),quotes:[...document.querySelectorAll('#quotes textarea')].map(t=>t.value.trim()).filter(Boolean),helped:$('#helped').value.trim(),where:$('#where').value.trim(),who:$('#who').value.trim(),context:picked('#context'),notes:$('#notes').value.trim()};
  en.slot=slotOf(en.time);
  if(editId)data=data.map(x=>x.id===editId?en:x);else data.push(en);
  const wasEdit=!!editId;store();toast(wasEdit?'Entry updated':'Entry saved');resetForm();show(wasEdit?'hist':'home')};
 
 function edit(id){const en=data.find(x=>x.id===id);if(!en)return;show('log');resetForm();editId=id;
- setType(typeOf(en));$('#date').value=en.date;$('#time').value=en.time;setInt(en.intensity);$('#dur').value=en.duration??'';setPicked('#triggers',en.triggers);$('#trigText').value=en.trigText;setPicked('#behaviors',en.behaviors);$('#quotes').innerHTML='';(en.quotes.length?en.quotes:['']).forEach(addQuote);$('#helped').value=en.helped;$('#where').value=en.where;$('#who').value=en.who;setPicked('#context',en.context||[]);$('#notes').value=en.notes;
+ $('#date').value=en.date;$('#time').value=en.time;setInt(en.intensity);$('#dur').value=en.duration??'';setPicked('#triggers',en.triggers);$('#trigText').value=en.trigText;setPicked('#behaviors',en.behaviors);$('#quotes').innerHTML='';(en.quotes.length?en.quotes:['']).forEach(addQuote);$('#helped').value=en.helped;$('#where').value=en.where;$('#who').value=en.who;setPicked('#context',en.context||[]);$('#notes').value=en.notes;
  $('#formTitle').textContent=$('#hTitle').textContent='Edit entry';$('#save').textContent='Save changes';$('#cancelEdit').hidden=false;checkSafety();dirty=false;scrollTo(0,0)}
 
 let pending=null;
@@ -248,17 +249,17 @@ let tt;function toast(m,undo){$('#toastMsg').textContent=m;$('#undo').hidden=!un
 
 const fmtDate=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const fmtTime=t=>{const[h,m]=t.split(':');return new Date(2000,0,1,h,m).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
-function filtered(){const days=+$('#range').value,q=$('#q').value.trim().toLowerCase(),tf=$('#tf').value;const cut=days?ymd(new Date(Date.now()-days*864e5)):'';
- return data.filter(x=>x.date>=cut&&(!tf||typeOf(x)===tf)&&(!q||JSON.stringify(x).toLowerCase().includes(q))).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))}
-function render(){const L=filtered();$('#count').textContent=data.length;
+function filtered(){const days=+$('#range').value,q=$('#q').value.trim().toLowerCase();const cut=days?ymd(new Date(Date.now()-days*864e5)):'';
+ return live().filter(x=>x.date>=cut&&(!q||JSON.stringify(x).toLowerCase().includes(q))).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))}
+function render(){const L=filtered();$('#count').textContent=live().length;
  $('#list').innerHTML=L.length?L.map(x=>`<div class="card"><div class="top"><span class="when">${esc(fmtDate(x.date))} · ${esc(fmtTime(x.time))}</span><span class="mute">${esc(x.slot)}</span></div>
- <div style="margin:6px 0"><span class="pill t t-${typeOf(x)}">${TL[typeOf(x)]}</span><span class="pill">Intensity ${x.intensity}/5</span>${x.duration!=null?`<span class="pill">${x.duration} min</span>`:''}${x.triggers.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}${x.behaviors.map(t=>`<span class="pill ${DANGER.has(t)?'w':''}">${esc(t)}</span>`).join('')}</div>
+ <div style="margin:6px 0"><span class="pill">Intensity ${x.intensity}/5</span>${x.duration!=null?`<span class="pill">${x.duration} min</span>`:''}${x.triggers.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}${x.behaviors.map(t=>`<span class="pill ${DANGER.has(t)?'w':''}">${esc(t)}</span>`).join('')}</div>
  ${x.trigText?`<div><b>Before:</b> ${esc(x.trigText)}</div>`:''}${x.quotes.map(q=>`<blockquote>“${esc(q)}”</blockquote>`).join('')}
  ${x.helped?`<div><b>Helped:</b> ${esc(x.helped)}</div>`:''}${x.where||x.who?`<div class="mute">${esc([x.where,x.who].filter(Boolean).join(' · '))}</div>`:''}${x.context?.length?`<div class="mute">Context: ${esc(x.context.join(', '))}</div>`:''}${x.notes?`<div class="mute">${esc(x.notes)}</div>`:''}
- <div class="noprint" style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-edit="${esc(x.id)}">Edit</button><button class="btn sm" data-del="${esc(x.id)}">Delete</button></div></div>`).join(''):`<p class="mute">${data.length?'No entries match.':'No entries yet. Use the Log tab after the next outburst, once things are calm.'}</p>`;
+ <div class="noprint" style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-edit="${esc(x.id)}">Edit</button><button class="btn sm" data-del="${esc(x.id)}">Delete</button></div></div>`).join(''):`<p class="mute">${live().length?'No entries match.':'No outbursts logged yet.'}</p>`;
  renderPat(L)}
 $('#list').onclick=e=>{const a=e.target.closest('[data-edit]'),b=e.target.closest('[data-del]');if(a)edit(a.dataset.edit);if(b)del(b.dataset.del)};
-$('#q').oninput=render;$('#range').onchange=render;$('#tf').onchange=render;
+$('#q').oninput=render;$('#range').onchange=render;
 
 function bars(title,counts,order){const ks=order||Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);const max=Math.max(1,...ks.map(k=>counts[k]||0));
  return `<div class="card"><b>${esc(title)}</b><div class="bars">${ks.filter(k=>order||counts[k]).map(k=>`<div class="b"><span>${esc(k)}</span><div class="t"><i style="width:${(counts[k]||0)/max*100}%"></i></div><span class="n">${counts[k]||0}</span></div>`).join('')||'<p class="mute">Nothing yet</p>'}</div></div>`}
@@ -271,32 +272,42 @@ function renderPat(L){if(!L.length){$('#pat').innerHTML='<p class="mute">Pattern
  const avg=(L.reduce((s,x)=>s+x.intensity,0)/L.length).toFixed(1),dl=L.filter(x=>x.duration!=null),ad=dl.length?Math.round(dl.reduce((s,x)=>s+x.duration,0)/dl.length):'–';
  const wd=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
  const flagged=L.filter(x=>x.behaviors.some(b=>DANGER.has(b)));
- $('#pat').innerHTML=`<div class="stat"><div><b>${L.length}</b><span>entries</span></div><div><b>${avg}</b><span>avg intensity /5</span></div><div><b>${ad}</b><span>avg minutes</span></div></div>
+ $('#pat').innerHTML=`<div class="stat"><div><b>${L.length}</b><span>outbursts</span></div><div><b>${avg}</b><span>avg intensity /5</span></div><div><b>${ad}</b><span>avg minutes</span></div></div>
  ${flagged.length?`<div class="safety"><b>${flagged.length} entr${flagged.length>1?'ies':'y'} involved self-harm or talk of not wanting to live.</b> Please share these with her therapist or doctor. US: call or text 988 any time.</div>`:''}
- ${bars('Kind of moment',Object.fromEntries(TYPES.map(([k,l])=>[l,L.filter(x=>typeOf(x)===k).length])),TYPES.map(t=>t[1]))}${clock(L)}${bars('Time of day',tally(L,x=>x.slot),SLOTS.map(s=>s[0]))}${bars('Most common triggers',tally(L,x=>x.triggers.length?x.triggers:'Not recorded'))}${bars('Day of the week',tally(L,x=>wd[(new Date(x.date+'T12:00').getDay()+6)%7]),wd)}${bars('What it looked like',tally(L,x=>x.behaviors))}${bars('Context that day',tally(L,x=>x.context||[]))}`}
+ ${clock(L)}${bars('Time of day',tally(L,x=>x.slot),SLOTS.map(s=>s[0]))}${bars('Most common triggers',tally(L,x=>x.triggers.length?x.triggers:'Not recorded'))}${bars('Day of the week',tally(L,x=>wd[(new Date(x.date+'T12:00').getDay()+6)%7]),wd)}${bars('What it looked like',tally(L,x=>x.behaviors))}${bars('Context that day',tally(L,x=>x.context||[]))}`}
 
 function download(name,text,type){if(window.Android){toast(Android.saveFile(name,text,type));return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const stamp=()=>new Date().toISOString().slice(0,10);
-$('#bJson').onclick=()=>download(`calm-log-backup-${stamp()}.json`,JSON.stringify({app:'calmlog',v:1,entries:data},null,1),'application/json');
-$('#bCsv').onclick=()=>{const cols=['type','date','time','slot','intensity','duration','triggers','trigText','behaviors','quotes','helped','where','who','context','notes'];const c=v=>`"${String(Array.isArray(v)?v.join('; '):v??'').replace(/"/g,'""')}"`;download(`calm-log-${stamp()}.csv`,'﻿'+[cols.join(','),...data.map(x=>cols.map(k=>c(k==='type'?TL[typeOf(x)]:x[k])).join(','))].join('\r\n'),'text/csv')};
-$('#bPrint').onclick=()=>{$('#tf').value='';if(window.Android){show('hist');document.getElementById('s-pat').hidden=false;setTimeout(()=>Android.print(),300);return}show('hist');setTimeout(()=>{document.getElementById('s-pat').hidden=false;print();show('more')},100)};
+$('#bJson').onclick=()=>download(`calm-log-backup-${stamp()}.json`,backupText(),'application/json');
+$('#bSaveAs').onclick=()=>NAT?Android.saveAs(`calm-log-backup-${stamp()}.json`,backupText(),'application/json'):download(`calm-log-backup-${stamp()}.json`,backupText(),'application/json');
+$('#bCsv').onclick=()=>{const cols=['date','time','slot','intensity','duration','triggers','trigText','behaviors','quotes','helped','where','who','context','notes'];const c=v=>`"${String(Array.isArray(v)?v.join('; '):v??'').replace(/"/g,'""')}"`;download(`calm-log-${stamp()}.csv`,'﻿'+[cols.join(','),...live().map(x=>cols.map(k=>c(x[k])).join(','))].join('\r\n'),'text/csv')};
+$('#bPrint').onclick=()=>{if(window.Android){show('hist');document.getElementById('s-pat').hidden=false;setTimeout(()=>Android.print(),300);return}show('hist');setTimeout(()=>{document.getElementById('s-pat').hidden=false;print();show('more')},100)};
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const ents=Array.isArray(j)?j:j.entries;if(!Array.isArray(ents))throw 0;const ids=new Set(data.map(x=>x.id));let n=0;ents.forEach(x=>{if(x&&x.id&&x.date&&x.time&&!ids.has(x.id)){x.slot=slotOf(x.time);x.triggers??=[];x.behaviors??=[];x.quotes??=[];data.push(x);n++}});store();render();toast(`Restored ${n} new entr${n===1?'y':'ies'}`)}catch(_){toast('That file is not a Calm Log backup')}e.target.value=''};
 
-const TITLES={home:'Calm Log',log:'Log a moment',hist:'History',pat:'Patterns',more:'Backup & share'};
-function show(s){cur=s;document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!=='s-'+s);$('#homeBtn').hidden=s==='home';$('#hTitle').textContent=TITLES[s];$('#hSub').hidden=s!=='home';if(s!=='log')render();if(s==='home')renderHome();scrollTo(0,0)}
+const TITLES={home:'Calm Log',log:'Log an outburst',hist:'History',pat:'Patterns',more:'Settings'};
+function renderAB(){let st,bt='';
+ if(!NAT){st='Automatic cloud backup is available in the Android app. Here, use “Save backup to…” regularly.'}
+ else{let i={};try{i=JSON.parse(Android.autoBackupInfo())}catch(e){}
+  if(!i.on){st='Off. Pick a spot in Google Drive, Dropbox, OneDrive or on this phone, and Calm Log will update a backup file there every time you save. The cloud service’s app needs to be installed on this phone.';bt='<button class="btn pri" id="abPick" style="margin-top:4px">Choose backup location</button>'}
+  else{st=`<b>On</b>: ${esc(i.where)} · ${esc(i.name)}<br><span class="mute">Last backup: ${i.last?esc(new Date(i.last).toLocaleString()):'not yet'}</span>${i.error?`<br><span style="color:var(--warn)">Last attempt failed: ${esc(i.error)}</span>`:''}`;
+   bt='<button class="btn wide" id="abNow">Back up now</button><button class="btn wide" id="abPick">Change location</button><button class="btn wide" id="abOff">Turn off</button>'}}
+ $('#abStatus').innerHTML=st;$('#abBtns').innerHTML=bt}
+$('#abBtns').onclick=e=>{const id=e.target.id;if(id==='abPick')Android.pickAutoBackup(backupText());if(id==='abNow')Android.autoBackup(backupText(),true);if(id==='abOff'){Android.clearAutoBackup();renderAB();toast('Automatic backup turned off')}};
+window.onNative=m=>{toast(m);if(cur==='more')renderAB()};
+function show(s){cur=s;document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!=='s-'+s);$('#homeBtn').hidden=s==='home';$('#hTitle').textContent=TITLES[s];$('#hSub').hidden=s!=='home';if(s!=='log')render();if(s==='home')renderHome();if(s==='more')renderAB();scrollTo(0,0)}
 function daysAgo(d){return Math.round((new Date(ymd(new Date())+'T12:00')-new Date(d+'T12:00'))/864e5)}
 const ago=n=>n===0?'Today':n===1?'Yesterday':n+' days ago';
 function renderHome(){
  $('#contWrap').innerHTML=dirty?`<div class="card cont"><span>You have an unsaved ${editId?'edit':'entry'}.</span><button class="btn sm" id="contBtn">Continue</button></div>`:'';
- const wk=ymd(new Date(Date.now()-6*864e5)),W=data.filter(x=>x.date>=wk);
- const sorted=[...data].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
- const lastOut=sorted.find(x=>typeOf(x)==='outburst'),last=sorted[0];
- const m=ymd(new Date(Date.now()-29*864e5)),tc=tally(data.filter(x=>x.date>=m),x=>x.triggers.filter(t=>t!=='Unknown'));const top=Object.keys(tc).sort((a,b)=>tc[b]-tc[a])[0];
- $('#glance').innerHTML=`<span class="lbl">Last 7 days</span><div class="stat">${TYPES.map(([k,l])=>`<div class="k" style="--c:var(--t-${k})"><b>${W.filter(x=>typeOf(x)===k).length}</b><span>${l}</span></div>`).join('')}</div>
- <div class="card"><div class="big">${lastOut?esc(ago(daysAgo(lastOut.date))):'None yet'}</div><div class="mute">last full outburst${top?` · most common trigger this month: <b>${esc(top)}</b> (${tc[top]})`:''}</div></div>
- ${last?`<div class="card"><div class="mute">Most recent entry</div><div><span class="pill t t-${typeOf(last)}">${TL[typeOf(last)]}</span> <b>${esc(fmtDate(last.date))} · ${esc(fmtTime(last.time))}</b></div>${last.trigText?`<div class="mute">${esc(last.trigText)}</div>`:''}</div>`:`<p class="mute">Nothing logged yet. When something happens, tap one of the buttons above once things are calm.</p>`}`}
+ const D=live(),wk=ymd(new Date(Date.now()-6*864e5)),W=D.filter(x=>x.date>=wk);
+ const sorted=[...D].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+ const last=sorted[0];
+ const m=ymd(new Date(Date.now()-29*864e5)),M=D.filter(x=>x.date>=m),tc=tally(M,x=>x.triggers.filter(t=>t!=='Unknown'));const avg=M.length?(M.reduce((a,x)=>a+x.intensity,0)/M.length).toFixed(1):'–';const top=Object.keys(tc).sort((a,b)=>tc[b]-tc[a])[0];
+ $('#glance').innerHTML=`<div class="stat" style="margin-top:16px"><div><b>${W.length}</b><span>last 7 days</span></div><div><b>${M.length}</b><span>last 30 days</span></div><div><b>${avg}</b><span>avg intensity (30 days)</span></div></div>
+ <div class="card"><div class="big">${last?esc(ago(daysAgo(last.date))):'None yet'}</div><div class="mute">last outburst${top?` · most common trigger this month: <b>${esc(top)}</b> (${tc[top]})`:''}</div></div>
+ ${last?`<div class="card"><div class="mute">Most recent entry</div><div><span class="pill">Intensity ${last.intensity}/5</span> <b>${esc(fmtDate(last.date))} · ${esc(fmtTime(last.time))}</b></div>${last.trigText?`<div class="mute">${esc(last.trigText)}</div>`:''}</div>`:`<p class="mute">Nothing logged yet.</p>`}`}
 $('#contWrap').onclick=e=>{if(e.target.id==='contBtn')show('log')};
-document.querySelectorAll('.qb').forEach(b=>b.onclick=()=>{resetForm(b.dataset.type);show('log')});
+$('#logBtn').onclick=()=>{resetForm();show('log')};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
 $('#homeBtn').onclick=()=>show('home');
 resetForm();show('home');
