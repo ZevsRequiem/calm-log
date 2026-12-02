@@ -239,17 +239,18 @@ function renderPat(L){if(!L.length){$('#pat').innerHTML='<p class="mute">Pattern
  ${flagged.length?`<div class="safety"><b>${flagged.length} entr${flagged.length>1?'ies':'y'} involved self-harm or talk of not wanting to live.</b> Please share these with her therapist or doctor. US: call or text 988 any time.</div>`:''}
  ${clock(L)}${bars('Time of day',tally(L,x=>x.slot),SLOTS.map(s=>s[0]))}${bars('Most common triggers',tally(L,x=>x.triggers.length?x.triggers:'Not recorded'))}${bars('Day of the week',tally(L,x=>wd[(new Date(x.date+'T12:00').getDay()+6)%7]),wd)}${bars('What it looked like',tally(L,x=>x.behaviors))}${bars('Context that day',tally(L,x=>x.context||[]))}`}
 
-function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function download(name,text,type){if(window.Android){toast(Android.saveFile(name,text,type));return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const stamp=()=>new Date().toISOString().slice(0,10);
 $('#bJson').onclick=()=>download(`calm-log-backup-${stamp()}.json`,JSON.stringify({app:'calmlog',v:1,entries:data},null,1),'application/json');
 $('#bCsv').onclick=()=>{const cols=['date','time','slot','intensity','duration','triggers','trigText','behaviors','quotes','helped','where','who','context','notes'];const c=v=>`"${String(Array.isArray(v)?v.join('; '):v??'').replace(/"/g,'""')}"`;download(`calm-log-${stamp()}.csv`,'﻿'+[cols.join(','),...data.map(x=>cols.map(k=>c(x[k])).join(','))].join('\r\n'),'text/csv')};
-$('#bPrint').onclick=()=>{show('hist');setTimeout(()=>{document.getElementById('s-pat').hidden=false;print();show('more')},100)};
+$('#bPrint').onclick=()=>{if(window.Android){show('hist');document.getElementById('s-pat').hidden=false;setTimeout(()=>Android.print(),300);return}show('hist');setTimeout(()=>{document.getElementById('s-pat').hidden=false;print();show('more')},100)};
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const ents=Array.isArray(j)?j:j.entries;if(!Array.isArray(ents))throw 0;const ids=new Set(data.map(x=>x.id));let n=0;ents.forEach(x=>{if(x&&x.id&&x.date&&x.time&&!ids.has(x.id)){x.slot=slotOf(x.time);x.triggers??=[];x.behaviors??=[];x.quotes??=[];data.push(x);n++}});store();render();toast(`Restored ${n} new entr${n===1?'y':'ies'}`)}catch(_){toast('That file is not a Calm Log backup')}e.target.value=''};
 
-const saveDraft={clear(){try{sessionStorage.removeItem('calmlog.draft')}catch(e){}}};
+const saveDraft={clear(){}};
 function show(s){document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!=='s-'+s);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.s===s));if(s!=='log')render();scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.s)};
 resetForm();render();
+window.goBack=()=>{if(!$('#dlg').open&&!document.getElementById('s-log').hidden&&!editId)return false;if($('#dlg').open)$('#dlg').close();else if(editId)resetForm();else show('log');return true};
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
