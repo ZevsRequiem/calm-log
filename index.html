@@ -36,6 +36,8 @@ header h1{margin:0;font-size:24px;line-height:1.1}
 header p{margin:4px 0 0;opacity:.75;font-size:14px}
 main{max-width:680px;margin:0 auto;padding:16px}
 section[hidden]{display:none}
+.printonly{display:none}
+.pron{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pron .chip{border-radius:12px}
 main>section>h2:first-child{display:none}
 h2{font-size:20px;margin:8px 0 12px}
 label,.lbl{display:block;font-weight:600;font-size:15px;margin:18px 0 6px}
@@ -78,13 +80,29 @@ blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid var(--acc);font-s
 dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);max-width:420px;width:92vw}
 dialog::backdrop{background:#0008}
 .clock{display:block;margin:0 auto 8px;width:min(260px,70vw)}
-@media print{main>section>h2:first-child{display:block}header,.noprint,.toast{display:none!important}body{padding:0;background:#fff;color:#000}section{display:block!important}#s-home,#s-log,#s-more{display:none!important}.card{break-inside:avoid}}
+@media print{main>section>h2:first-child{display:block}header,.noprint,.toast{display:none!important}body{padding:0;background:#fff;color:#000}section{display:block!important}#s-home,#s-log,#s-more,#s-setup{display:none!important}.printonly{display:block!important}.card{break-inside:avoid}}
 @media(prefers-reduced-motion:no-preference){.toast{animation:up .2s ease-out}@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}}
 </style>
 </head>
 <body>
 <header><button class="back" id="homeBtn" hidden>‹ Home</button><h1 id="hTitle">Calm Log</h1><p id="hSub">Private: everything stays on this phone.</p></header>
 <main>
+
+<section id="s-setup" hidden>
+<h2>Set up</h2>
+<p style="margin-top:4px">Who is this log for? This only changes the wording in the app. It stays on this phone.</p>
+<form id="sf" autocomplete="off">
+<label for="cname">Child's first name or nickname <span class="hint">optional</span></label>
+<input id="cname" maxlength="40" placeholder="e.g. Sam">
+<span class="lbl">Pronouns</span>
+<div class="pron" id="pron">
+ <button type="button" class="chip" data-p="she" aria-pressed="false">she / her</button>
+ <button type="button" class="chip" data-p="he" aria-pressed="false">he / him</button>
+ <button type="button" class="chip" data-p="they" aria-pressed="false">they / them</button>
+</div>
+<button class="btn pri" id="sSave">Continue</button>
+</form>
+</section>
 
 <section id="s-home">
 <div id="contWrap"></div>
@@ -112,19 +130,19 @@ dialog::backdrop{background:#0008}
 <span class="lbl">What set it off? <span class="hint">pick any that fit</span></span>
 <div class="chips" id="triggers"></div>
 <label for="trigText">What happened just before</label>
-<textarea id="trigText" placeholder="e.g. I asked her to turn off the tablet for dinner"></textarea>
+<textarea id="trigText" placeholder=""></textarea>
 
 <span class="lbl">What did it look like?</span>
 <div class="chips" id="behaviors"></div>
 
-<span class="lbl">Key things she said <span class="hint">write her words as exactly as you can</span></span>
+<span class="lbl">Key things <span class="nm">she</span> said <span class="hint">write <span class="pos">her</span> words as exactly as you can</span></span>
 <div id="quotes"></div>
 <button type="button" class="btn sm" id="addQ">+ Add another quote</button>
 
-<div class="safety" id="safety" hidden><b>If she talked about hurting herself or not wanting to be alive</b>, take it seriously even if it was said in anger. In the US you can call or text <b>988</b> (Suicide &amp; Crisis Lifeline) any time, for advice as a parent too. If she is in immediate danger, call <b>911</b>. Let her therapist or doctor know.</div>
+<div class="safety" id="safety" hidden><b>If <span class="nm">she</span> talked about hurting <span class="ref">herself</span> or not wanting to be alive</b>, take it seriously even if it was said in anger. In the US you can call or text <b>988</b> (Suicide &amp; Crisis Lifeline) any time, for advice as a parent too. If <span class="nm">she</span> is in immediate danger, call <b>911</b>. Let <span class="pos">her</span> therapist or doctor know.</div>
 
-<label for="helped">What helped her calm down (or didn't)</label>
-<textarea id="helped" placeholder="e.g. Quiet time in her room, hug after 10 min. Talking it through too early made it worse."></textarea>
+<label for="helped">What helped <span class="obj">her</span> calm down (or didn't)</label>
+<textarea id="helped" placeholder=""></textarea>
 <div class="row">
  <div><label for="where">Where</label><input id="where" list="places" placeholder="Home, car, school..."></div>
  <div><label for="who">Who was there</label><input id="who" placeholder="Me, mom, brother..."></div>
@@ -141,6 +159,7 @@ dialog::backdrop{background:#0008}
 
 <section id="s-hist" hidden>
 <h2>History</h2>
+<p class="printonly" id="printHead"></p>
 <div class="row noprint" style="margin-bottom:12px">
  <input type="search" id="q" placeholder="Search">
  <select id="range" aria-label="Period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="0">All time</option></select>
@@ -156,6 +175,7 @@ dialog::backdrop{background:#0008}
 
 <section id="s-more" hidden>
 <h2>Settings</h2>
+<div class="card cont"><div><b>Child</b><span id="profLine" class="mute"></span></div><button class="btn sm" id="profEdit">Change</button></div>
 <div class="card">
  <b>Backup copy</b>
  <p class="mute" style="margin:0 0 6px">A backup file holds every entry. Save one now and then: if the app is uninstalled or the phone is lost, the log is gone. Restore it on this phone or a new one.</p>
@@ -173,12 +193,12 @@ dialog::backdrop{background:#0008}
  <b>Tips for a useful log</b>
  <ul style="margin:4px 0;padding-left:20px">
  <li>Log as soon as things are calm, while the details are fresh.</li>
- <li>Write her words exactly, without interpreting. Therapists find exact wording most useful.</li>
+ <li>Write <span class="pos">her</span> words exactly, without interpreting. Therapists find exact wording most useful.</li>
  <li>Note what came <i>before</i> (hunger, transitions, screens, schedule changes), not just the blow-up itself.</li>
  <li>Write down how you responded and what helped, so you can see what works.</li>
  </ul>
 </div>
-<p class="mute">Calm Log 1.3 · <span id="count">0</span> outbursts stored on this phone.</p>
+<p class="mute">Calm Log 1.4 · <span id="count">0</span> outbursts stored on this phone.</p>
 </section>
 </main>
 
@@ -192,16 +212,20 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='calmlog.v1';
 const TRIG=['Told "no"','Transition / stopping activity','Screen time','Homework / school','Sibling conflict','Bedtime / waking','Hungry','Tired','Overstimulated / noise','Changeover between homes','Plans changed','Felt criticised / embarrassed','Peer / friend issue','Unknown','Other'];
-const BEH=['Yelling','Crying','Name-calling','Slamming / throwing','Hitting / kicking','Breaking things','Running off','Shutting down / silent','Threats','Hurting herself','Talked about not wanting to live'];
+const BEH=['Yelling','Crying','Name-calling','Slamming / throwing','Hitting / kicking','Breaking things','Running off','Shutting down / silent','Threats','Self-harm','Talked about not wanting to live'];
 const CTX=['Poor sleep','Missed meal','Missed meds','Busy / rushed day','Bad day at school','Just back from other home','Sick / unwell','Big event coming up'];
 const typeOf=x=>['attitude','behavior'].includes(x.type)?x.type:'outburst';
 const live=()=>data.filter(x=>typeOf(x)==='outburst');
-const DANGER=new Set(['Hurting herself','Talked about not wanting to live']);
+const DANGER=new Set(['Self-harm','Talked about not wanting to live']);
 const SLOTS=[['Early morning',5,8],['Morning',8,12],['Afternoon',12,16],['After school / evening',16,19],['Night',19,22],['Late night',22,29]];
 const slotOf=t=>{let h=+t.slice(0,2);if(h<5)h+=24;return (SLOTS.find(s=>h>=s[1]&&h<s[2])||SLOTS[0])[0]};
 let data=[];try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const fixOld=x=>{if(Array.isArray(x.behaviors))x.behaviors=x.behaviors.map(b=>b==='Hurting herself'?'Self-harm':b);return x};data.forEach(fixOld);
+const PR={she:{sub:'she',obj:'her',pos:'her',ref:'herself',label:'she / her'},he:{sub:'he',obj:'him',pos:'his',ref:'himself',label:'he / him'},they:{sub:'they',obj:'them',pos:'their',ref:'themself',label:'they / them'}};
+let prof=null;try{prof=JSON.parse(localStorage.getItem('calmlog.profile'))}catch(e){}
+const pr=()=>PR[prof?.pr]||PR.she;const nm=()=>prof?.name||pr().sub;
 const NAT=!!(window.Android&&Android.saveAs);
-const backupText=()=>JSON.stringify({app:'calmlog',v:1,saved:new Date().toISOString(),entries:data},null,1);
+const backupText=()=>JSON.stringify({app:'calmlog',v:1,saved:new Date().toISOString(),profile:prof,entries:data},null,1);
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Could not save: storage is full or blocked')}};
 if(navigator.storage?.persist)navigator.storage.persist();
 let editId=null,intensity=3,lastDeleted=null,dirty=false,cur='home';
@@ -215,7 +239,7 @@ $('#f').addEventListener('input',()=>dirty=true);
 const picked=el=>[...document.querySelectorAll(el+' .chip[aria-pressed=true]')].map(b=>b.dataset.v);
 const setPicked=(el,vals)=>document.querySelectorAll(el+' .chip').forEach(b=>b.setAttribute('aria-pressed',vals.includes(b.dataset.v)));
 
-const addQuote=(v='')=>{const d=document.createElement('div');d.className='quote';d.innerHTML=`<textarea placeholder="&quot;Exactly what she said...&quot;" aria-label="Quote"></textarea><button type="button" class="btn" aria-label="Remove quote">✕</button>`;d.querySelector('textarea').value=v;d.querySelector('button').onclick=()=>{d.remove();if(!$('#quotes').children.length)addQuote();checkSafety()};d.querySelector('textarea').oninput=checkSafety;$('#quotes').append(d)};
+const addQuote=(v='')=>{const d=document.createElement('div');d.className='quote';d.innerHTML=`<textarea placeholder="&quot;Exactly what ${esc(nm())} said...&quot;" aria-label="Quote"></textarea><button type="button" class="btn" aria-label="Remove quote">✕</button>`;d.querySelector('textarea').value=v;d.querySelector('button').onclick=()=>{d.remove();if(!$('#quotes').children.length)addQuote();checkSafety()};d.querySelector('textarea').oninput=checkSafety;$('#quotes').append(d)};
 $('#addQ').onclick=()=>{addQuote();$('#quotes .quote:last-child textarea').focus()};
 const RISK=/\b(kill|die|dead|suicide|hurt myself|cut myself|end it|not be here|wish i was never born|hate myself|no one would care)\b/i;
 function checkSafety(){const q=[...document.querySelectorAll('#quotes textarea')].map(t=>t.value).join(' ');$('#safety').hidden=!(picked('#behaviors').some(b=>DANGER.has(b))||RISK.test(q))}
@@ -268,7 +292,7 @@ function renderPat(L){if(!L.length){$('#pat').innerHTML='<p class="mute">Pattern
  const wd=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
  const flagged=L.filter(x=>x.behaviors.some(b=>DANGER.has(b)));
  $('#pat').innerHTML=`<div class="stat"><div><b>${L.length}</b><span>outbursts</span></div><div><b>${avg}</b><span>avg intensity /5</span></div><div><b>${ad}</b><span>avg minutes</span></div></div>
- ${flagged.length?`<div class="safety"><b>${flagged.length} entr${flagged.length>1?'ies':'y'} involved self-harm or talk of not wanting to live.</b> Please share these with her therapist or doctor. US: call or text 988 any time.</div>`:''}
+ ${flagged.length?`<div class="safety"><b>${flagged.length} entr${flagged.length>1?'ies':'y'} involved self-harm or talk of not wanting to live.</b> Please share these with ${esc(pr().pos)} therapist or doctor. US: call or text 988 any time.</div>`:''}
  ${clock(L)}${bars('Time of day',tally(L,x=>x.slot),SLOTS.map(s=>s[0]))}${bars('Most common triggers',tally(L,x=>x.triggers.length?x.triggers:'Not recorded'))}${bars('Day of the week',tally(L,x=>wd[(new Date(x.date+'T12:00').getDay()+6)%7]),wd)}${bars('What it looked like',tally(L,x=>x.behaviors))}${bars('Context that day',tally(L,x=>x.context||[]))}`}
 
 function download(name,text,type){if(window.Android){toast(Android.saveFile(name,text,type));return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -276,12 +300,28 @@ const stamp=()=>new Date().toISOString().slice(0,10);
 $('#bJson').onclick=()=>download(`calm-log-backup-${stamp()}.json`,backupText(),'application/json');
 $('#bSaveAs').onclick=()=>NAT?Android.saveAs(`calm-log-backup-${stamp()}.json`,backupText(),'application/json'):download(`calm-log-backup-${stamp()}.json`,backupText(),'application/json');
 $('#bCsv').onclick=()=>{const cols=['date','time','slot','intensity','duration','triggers','trigText','behaviors','quotes','helped','where','who','context','notes'];const c=v=>`"${String(Array.isArray(v)?v.join('; '):v??'').replace(/"/g,'""')}"`;download(`calm-log-${stamp()}.csv`,'﻿'+[cols.join(','),...live().map(x=>cols.map(k=>c(x[k])).join(','))].join('\r\n'),'text/csv')};
-$('#bPrint').onclick=()=>{if(window.Android){show('hist');document.getElementById('s-pat').hidden=false;setTimeout(()=>Android.print(),300);return}show('hist');setTimeout(()=>{document.getElementById('s-pat').hidden=false;print();show('more')},100)};
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const ents=Array.isArray(j)?j:j.entries;if(!Array.isArray(ents))throw 0;const ids=new Set(data.map(x=>x.id));let n=0;ents.forEach(x=>{if(x&&x.id&&x.date&&x.time&&!ids.has(x.id)){x.slot=slotOf(x.time);x.triggers??=[];x.behaviors??=[];x.quotes??=[];data.push(x);n++}});store();render();toast(`Restored ${n} new entr${n===1?'y':'ies'}`)}catch(_){toast('That file is not a Calm Log backup')}e.target.value=''};
+$('#bPrint').onclick=()=>{applyProf();if(window.Android){show('hist');document.getElementById('s-pat').hidden=false;setTimeout(()=>Android.print(),300);return}show('hist');setTimeout(()=>{document.getElementById('s-pat').hidden=false;print();show('more')},100)};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const ents=Array.isArray(j)?j:j.entries;if(!Array.isArray(ents))throw 0;const ids=new Set(data.map(x=>x.id));let n=0;if(!prof&&j.profile&&PR[j.profile.pr]){prof={name:String(j.profile.name||'').slice(0,40),pr:j.profile.pr};saveProf()}ents.forEach(x=>{if(x&&x.id&&x.date&&x.time&&!ids.has(x.id)){fixOld(x);x.slot=slotOf(x.time);x.triggers??=[];x.behaviors??=[];x.quotes??=[];data.push(x);n++}});store();render();toast(`Restored ${n} new entr${n===1?'y':'ies'}`)}catch(_){toast('That file is not a Calm Log backup')}e.target.value=''};
 
-const TITLES={home:'Calm Log',log:'Log an outburst',hist:'History',pat:'Patterns',more:'Settings'};
+function saveProf(){try{localStorage.setItem('calmlog.profile',JSON.stringify(prof))}catch(e){}applyProf()}
+function applyProf(){const P=pr(),n=nm();
+ const set=(c,v)=>document.querySelectorAll('.'+c).forEach(e=>e.textContent=v);
+ set('nm',n);set('obj',P.obj);set('pos',P.pos);set('ref',P.ref);
+ $('#trigText').placeholder=`e.g. I asked ${prof?.name||P.obj} to turn off the tablet for dinner`;
+ $('#helped').placeholder=`e.g. Quiet time in ${P.pos} room, hug after 10 min. Talking it through too early made it worse.`;
+ document.querySelectorAll('#quotes textarea').forEach(t=>t.placeholder=`"Exactly what ${n} said..."`);
+ $('#hSub').textContent=prof?.name?`For ${prof.name} · private, stays on this phone`:'Private: everything stays on this phone.';
+ $('#profLine').textContent=prof?` ${prof.name||'No name set'} · ${P.label}`:' Not set up';
+ $('#printHead').textContent=`Outburst log${prof?.name?' for '+prof.name:''} · printed ${new Date().toLocaleDateString()}`}
+let setupFrom='home';
+function openSetup(from){setupFrom=from;$('#cname').value=prof?.name||'';const p=prof?.pr||'';document.querySelectorAll('#pron .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));$('#sSave').textContent=prof?'Save':'Continue';show('setup');$('#homeBtn').hidden=!prof}
+$('#pron').onclick=e=>{const b=e.target.closest('.chip');if(b)document.querySelectorAll('#pron .chip').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('#sf').onsubmit=e=>{e.preventDefault();const b=document.querySelector('#pron .chip[aria-pressed=true]');if(!b){toast('Choose pronouns to continue');return}
+ prof={name:$('#cname').value.trim().slice(0,40),pr:b.dataset.p};saveProf();toast('Saved');show(setupFrom)};
+$('#profEdit').onclick=()=>openSetup('more');
+const TITLES={setup:'Set up',home:'Calm Log',log:'Log an outburst',hist:'History',pat:'Patterns',more:'Settings'};
 window.onNative=m=>toast(m);
-function show(s){cur=s;document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!=='s-'+s);$('#homeBtn').hidden=s==='home';$('#hTitle').textContent=TITLES[s];$('#hSub').hidden=s!=='home';if(s!=='log')render();if(s==='home')renderHome();scrollTo(0,0)}
+function show(s){cur=s;document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!=='s-'+s);$('#homeBtn').hidden=s==='home';$('#homeBtn').textContent=s==='setup'&&setupFrom==='more'?'‹ Settings':'‹ Home';$('#hTitle').textContent=TITLES[s];$('#hSub').hidden=s!=='home';if(s!=='log')render();if(s==='home')renderHome();scrollTo(0,0)}
 function daysAgo(d){return Math.round((new Date(ymd(new Date())+'T12:00')-new Date(d+'T12:00'))/864e5)}
 const ago=n=>n===0?'Today':n===1?'Yesterday':n+' days ago';
 function renderHome(){
@@ -296,9 +336,9 @@ function renderHome(){
 $('#contWrap').onclick=e=>{if(e.target.id==='contBtn')show('log')};
 $('#logBtn').onclick=()=>{resetForm();show('log')};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
-$('#homeBtn').onclick=()=>show('home');
-resetForm();show('home');
-window.goBack=()=>{if($('#dlg').open){$('#dlg').close();return true}if(cur==='home')return false;show('home');return true};
+$('#homeBtn').onclick=()=>show(cur==='setup'?setupFrom:'home');
+resetForm();applyProf();if(prof)show('home');else openSetup('home');
+window.goBack=()=>{if($('#dlg').open){$('#dlg').close();return true}if(cur==='home'||(cur==='setup'&&!prof))return false;show(cur==='setup'?setupFrom:'home');return true};
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
