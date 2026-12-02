@@ -23,7 +23,7 @@ import java.io.OutputStream;
 public class MainActivity extends Activity {
   private WebView web;
   private ValueCallback<Uri[]> fileCb;
-  private static final int PICK = 1, SAVE_AS = 2, AUTO = 3;
+  private static final int PICK = 1, SAVE_AS = 2;
   private SharedPreferences prefs;
   private final ExecutorService io = Executors.newSingleThreadExecutor();
   private volatile String pendingText;
@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     prefs = getSharedPreferences("calmlog", MODE_PRIVATE);
+    if (prefs.contains("abUri")) { releaseOld(); prefs.edit().clear().apply(); } // 1.2 cloud backup removed
     getWindow().setStatusBarColor(0xFF2B2553);
     getWindow().setNavigationBarColor(0xFF2B2553);
     web = new WebView(this);
@@ -76,18 +77,6 @@ public class MainActivity extends Activity {
         try { write(uri, text); notifyJs("Saved " + displayName(uri) + " to " + where(uri)); }
         catch (Exception e) { notifyJs("Could not save: " + e.getMessage()); }
       });
-    } else if (req == AUTO && u != null) {
-      try {
-        getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-      } catch (Exception e) {
-        notifyJs("That location can't be used for automatic backup. Try another folder.");
-        return;
-      }
-      releaseOld();
-      prefs.edit().putString("abUri", u.toString()).putString("abName", displayName(u)).putString("abWhere", where(u))
-        .remove("abLast").remove("abErr").apply();
-      final String text = pendingText;
-      io.execute(() -> runBackup(text, "Automatic backup is on: " + where(u)));
     }
     pendingText = null;
   }
@@ -99,20 +88,6 @@ public class MainActivity extends Activity {
     catch (Exception e) { os = getContentResolver().openOutputStream(uri, "w"); }
     if (os == null) throw new Exception("location unavailable");
     try (OutputStream o = os) { o.write(bytes); }
-  }
-
-  private void runBackup(String text, String okMsg) {
-    String s = prefs.getString("abUri", null);
-    if (s == null || text == null) return;
-    try {
-      write(Uri.parse(s), text);
-      prefs.edit().putLong("abLast", System.currentTimeMillis()).remove("abErr").apply();
-      if (okMsg != null) notifyJs(okMsg);
-    } catch (Exception e) {
-      String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-      prefs.edit().putString("abErr", m).apply();
-      notifyJs("Cloud backup failed: " + m);
-    }
   }
 
   private void releaseOld() {
@@ -185,33 +160,6 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface public void saveAs(String name, String text, String mime) {
       pendingText = text; createDoc(name, mime, SAVE_AS);
-    }
-
-    @JavascriptInterface public void pickAutoBackup(String text) {
-      pendingText = text; createDoc("calm-log-autobackup.json", "application/json", AUTO);
-    }
-
-    @JavascriptInterface public boolean autoBackupOn() { return prefs.getString("abUri", null) != null; }
-
-    @JavascriptInterface public void autoBackup(String text, boolean manual) {
-      io.execute(() -> runBackup(text, manual ? "Backed up to " + prefs.getString("abWhere", "cloud") : null));
-    }
-
-    @JavascriptInterface public void clearAutoBackup() {
-      releaseOld();
-      prefs.edit().remove("abUri").remove("abName").remove("abWhere").remove("abLast").remove("abErr").apply();
-    }
-
-    @JavascriptInterface public String autoBackupInfo() {
-      try {
-        JSONObject o = new JSONObject();
-        o.put("on", prefs.getString("abUri", null) != null);
-        o.put("where", prefs.getString("abWhere", ""));
-        o.put("name", prefs.getString("abName", ""));
-        o.put("last", prefs.getLong("abLast", 0));
-        o.put("error", prefs.getString("abErr", ""));
-        return o.toString();
-      } catch (Exception e) { return "{}"; }
     }
 
     @JavascriptInterface public void print() {

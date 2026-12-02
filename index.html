@@ -83,7 +83,7 @@ dialog::backdrop{background:#0008}
 </style>
 </head>
 <body>
-<header><button class="back" id="homeBtn" hidden>‹ Home</button><h1 id="hTitle">Calm Log</h1><p id="hSub">Private: stays on this phone unless you back it up.</p></header>
+<header><button class="back" id="homeBtn" hidden>‹ Home</button><h1 id="hTitle">Calm Log</h1><p id="hSub">Private: everything stays on this phone.</p></header>
 <main>
 
 <section id="s-home">
@@ -157,14 +157,9 @@ dialog::backdrop{background:#0008}
 <section id="s-more" hidden>
 <h2>Settings</h2>
 <div class="card">
- <b>Automatic cloud backup</b>
- <div class="ab" id="abStatus"></div>
- <div id="abBtns"></div>
-</div>
-<div class="card">
  <b>Backup copy</b>
- <p class="mute" style="margin:0 0 6px">A backup file holds every entry. Restore it on this phone or a new one.</p>
- <button class="btn wide" id="bSaveAs">Save backup to Drive, Dropbox…</button>
+ <p class="mute" style="margin:0 0 6px">A backup file holds every entry. Save one now and then: if the app is uninstalled or the phone is lost, the log is gone. Restore it on this phone or a new one.</p>
+ <button class="btn wide" id="bSaveAs">Save backup to a folder…</button>
  <button class="btn wide" id="bJson">Save backup to Downloads</button>
  <label for="imp" class="btn wide">Restore from a backup file</label>
  <input type="file" id="imp" accept=".json,application/json" hidden>
@@ -183,7 +178,7 @@ dialog::backdrop{background:#0008}
  <li>Write down how you responded and what helped, so you can see what works.</li>
  </ul>
 </div>
-<p class="mute">Calm Log 1.2 · <span id="count">0</span> outbursts stored on this phone.</p>
+<p class="mute">Calm Log 1.3 · <span id="count">0</span> outbursts stored on this phone.</p>
 </section>
 </main>
 
@@ -205,9 +200,9 @@ const DANGER=new Set(['Hurting herself','Talked about not wanting to live']);
 const SLOTS=[['Early morning',5,8],['Morning',8,12],['Afternoon',12,16],['After school / evening',16,19],['Night',19,22],['Late night',22,29]];
 const slotOf=t=>{let h=+t.slice(0,2);if(h<5)h+=24;return (SLOTS.find(s=>h>=s[1]&&h<s[2])||SLOTS[0])[0]};
 let data=[];try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
-const NAT=!!(window.Android&&Android.autoBackupInfo);
+const NAT=!!(window.Android&&Android.saveAs);
 const backupText=()=>JSON.stringify({app:'calmlog',v:1,saved:new Date().toISOString(),entries:data},null,1);
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Could not save: storage is full or blocked')}try{if(NAT&&Android.autoBackupOn())Android.autoBackup(backupText(),false)}catch(e){}};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Could not save: storage is full or blocked')}};
 if(navigator.storage?.persist)navigator.storage.persist();
 let editId=null,intensity=3,lastDeleted=null,dirty=false,cur='home';
 
@@ -285,16 +280,8 @@ $('#bPrint').onclick=()=>{if(window.Android){show('hist');document.getElementByI
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const ents=Array.isArray(j)?j:j.entries;if(!Array.isArray(ents))throw 0;const ids=new Set(data.map(x=>x.id));let n=0;ents.forEach(x=>{if(x&&x.id&&x.date&&x.time&&!ids.has(x.id)){x.slot=slotOf(x.time);x.triggers??=[];x.behaviors??=[];x.quotes??=[];data.push(x);n++}});store();render();toast(`Restored ${n} new entr${n===1?'y':'ies'}`)}catch(_){toast('That file is not a Calm Log backup')}e.target.value=''};
 
 const TITLES={home:'Calm Log',log:'Log an outburst',hist:'History',pat:'Patterns',more:'Settings'};
-function renderAB(){let st,bt='';
- if(!NAT){st='Automatic cloud backup is available in the Android app. Here, use “Save backup to…” regularly.'}
- else{let i={};try{i=JSON.parse(Android.autoBackupInfo())}catch(e){}
-  if(!i.on){st='Off. Pick a spot in Google Drive, Dropbox, OneDrive or on this phone, and Calm Log will update a backup file there every time you save. The cloud service’s app needs to be installed on this phone.';bt='<button class="btn pri" id="abPick" style="margin-top:4px">Choose backup location</button>'}
-  else{st=`<b>On</b>: ${esc(i.where)} · ${esc(i.name)}<br><span class="mute">Last backup: ${i.last?esc(new Date(i.last).toLocaleString()):'not yet'}</span>${i.error?`<br><span style="color:var(--warn)">Last attempt failed: ${esc(i.error)}</span>`:''}`;
-   bt='<button class="btn wide" id="abNow">Back up now</button><button class="btn wide" id="abPick">Change location</button><button class="btn wide" id="abOff">Turn off</button>'}}
- $('#abStatus').innerHTML=st;$('#abBtns').innerHTML=bt}
-$('#abBtns').onclick=e=>{const id=e.target.id;if(id==='abPick')Android.pickAutoBackup(backupText());if(id==='abNow')Android.autoBackup(backupText(),true);if(id==='abOff'){Android.clearAutoBackup();renderAB();toast('Automatic backup turned off')}};
-window.onNative=m=>{toast(m);if(cur==='more')renderAB()};
-function show(s){cur=s;document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!=='s-'+s);$('#homeBtn').hidden=s==='home';$('#hTitle').textContent=TITLES[s];$('#hSub').hidden=s!=='home';if(s!=='log')render();if(s==='home')renderHome();if(s==='more')renderAB();scrollTo(0,0)}
+window.onNative=m=>toast(m);
+function show(s){cur=s;document.querySelectorAll('main>section').forEach(x=>x.hidden=x.id!=='s-'+s);$('#homeBtn').hidden=s==='home';$('#hTitle').textContent=TITLES[s];$('#hSub').hidden=s!=='home';if(s!=='log')render();if(s==='home')renderHome();scrollTo(0,0)}
 function daysAgo(d){return Math.round((new Date(ymd(new Date())+'T12:00')-new Date(d+'T12:00'))/864e5)}
 const ago=n=>n===0?'Today':n===1?'Yesterday':n+' days ago';
 function renderHome(){
