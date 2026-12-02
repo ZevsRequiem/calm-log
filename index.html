@@ -37,6 +37,7 @@ header p{margin:4px 0 0;opacity:.75;font-size:14px}
 main{max-width:680px;margin:0 auto;padding:16px}
 section[hidden]{display:none}
 .printonly{display:none}
+.other{margin-top:8px}.other[hidden]{display:none}
 .pron{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pron .chip{border-radius:12px}
 main>section>h2:first-child{display:none}
 h2{font-size:20px;margin:8px 0 12px}
@@ -124,16 +125,18 @@ dialog::backdrop{background:#0008}
 </div>
 <span class="lbl">How intense? <span class="hint">1 = upset, 5 = out of control/unsafe</span></span>
 <div class="scale" id="intensity"></div>
-<label for="dur">About how long did it last? <span class="hint">minutes</span></label>
-<input type="number" id="dur" inputmode="numeric" min="0" placeholder="e.g. 20">
+<span class="lbl">About how long did it last?</span>
+<div class="row"><select id="durH" aria-label="Hours"></select><select id="durM" aria-label="Minutes"></select></div>
 
 <span class="lbl">What set it off? <span class="hint">pick any that fit</span></span>
 <div class="chips" id="triggers"></div>
+<div id="trigOtherWrap" class="other" hidden><input id="trigOther" list="trigOtherList" maxlength="80" placeholder="What else set it off?" aria-label="Other trigger"></div><datalist id="trigOtherList"></datalist>
 <label for="trigText">What happened just before</label>
 <textarea id="trigText" placeholder=""></textarea>
 
 <span class="lbl">What did it look like?</span>
 <div class="chips" id="behaviors"></div>
+<div id="behOtherWrap" class="other" hidden><input id="behOther" list="behOtherList" maxlength="80" placeholder="What else did it look like?" aria-label="Other behaviour"></div><datalist id="behOtherList"></datalist>
 
 <span class="lbl">Key things <span class="nm">she</span> said <span class="hint">write <span class="pos">her</span> words as exactly as you can</span></span>
 <div id="quotes"></div>
@@ -198,7 +201,7 @@ dialog::backdrop{background:#0008}
  <li>Write down how you responded and what helped, so you can see what works.</li>
  </ul>
 </div>
-<p class="mute">Calm Log 1.4 · <span id="count">0</span> outbursts stored on this phone.</p>
+<p class="mute">Calm Log 1.5 · <span id="count">0</span> outbursts stored on this phone.</p>
 </section>
 </main>
 
@@ -212,7 +215,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='calmlog.v1';
 const TRIG=['Told "no"','Transition / stopping activity','Screen time','Homework / school','Sibling conflict','Bedtime / waking','Hungry','Tired','Overstimulated / noise','Changeover between homes','Plans changed','Felt criticised / embarrassed','Peer / friend issue','Unknown','Other'];
-const BEH=['Yelling','Crying','Name-calling','Slamming / throwing','Hitting / kicking','Breaking things','Running off','Shutting down / silent','Threats','Self-harm','Talked about not wanting to live'];
+const BEH=['Yelling','Crying','Name-calling','Slamming / throwing','Hitting / kicking','Breaking things','Running off','Shutting down / silent','Threats','Self-harm','Talked about not wanting to live','Other'];
 const CTX=['Poor sleep','Missed meal','Missed meds','Busy / rushed day','Bad day at school','Just back from other home','Sick / unwell','Big event coming up'];
 const typeOf=x=>['attitude','behavior'].includes(x.type)?x.type:'outburst';
 const live=()=>data.filter(x=>typeOf(x)==='outburst');
@@ -232,9 +235,20 @@ let editId=null,intensity=3,lastDeleted=null,dirty=false,cur='home';
 
 const chips=(el,list,cls='')=>{$(el).innerHTML=list.map(t=>`<button type="button" class="chip ${DANGER.has(t)?'danger':''} ${cls}" aria-pressed="false" data-v="${esc(t)}">${esc(t)}</button>`).join('')};
 chips('#triggers',TRIG);chips('#behaviors',BEH);chips('#context',CTX);
+const MINS=[0,1,2,3,4,5,10,15,20,25,30,35,40,45,50,55];
+$('#durH').innerHTML='<option value="">Hours</option>'+[...Array(13).keys()].map(h=>`<option value="${h}">${h} hour${h===1?'':'s'}</option>`).join('');
+const minOpts=extra=>'<option value="">Minutes</option>'+[...new Set([...MINS,...(extra!=null?[extra]:[])])].sort((a,b)=>a-b).map(m=>`<option value="${m}">${m} min</option>`).join('');
+$('#durM').innerHTML=minOpts();
+const getDur=()=>{const h=$('#durH').value,m=$('#durM').value;return h===''&&m===''?null:(+h||0)*60+(+m||0)};
+const setDur=d=>{if(d==null){$('#durH').value='';$('#durM').value='';return}const h=Math.floor(d/60),m=d%60;$('#durM').innerHTML=minOpts(m);$('#durH').value=Math.min(h,12);$('#durM').value=m};
+const fmtDur=d=>d<60?`${d} min`:`${Math.floor(d/60)} h${d%60?` ${d%60} min`:''}`;
+const syncOther=()=>{$('#trigOtherWrap').hidden=!picked('#triggers').includes('Other');$('#behOtherWrap').hidden=!picked('#behaviors').includes('Other')};
+const trigL=x=>x.triggers.map(t=>t==='Other'&&x.triggerOther?'Other: '+x.triggerOther:t);
+const behL=x=>x.behaviors.map(t=>t==='Other'&&x.behaviorOther?'Other: '+x.behaviorOther:t);
+const fillLists=()=>{const u=k=>[...new Set(data.map(x=>x[k]).filter(Boolean))];$('#trigOtherList').innerHTML=u('triggerOther').map(v=>`<option value="${esc(v)}">`).join('');$('#behOtherList').innerHTML=u('behaviorOther').map(v=>`<option value="${esc(v)}">`).join('')};
 $('#intensity').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" class="chip" data-n="${n}" aria-pressed="false">${n}</button>`).join('');
 const setInt=n=>{intensity=n;document.querySelectorAll('#intensity .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n))};
-document.addEventListener('click',e=>{const c=e.target.closest('.chips .chip');if(c){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true');checkSafety()}const i=e.target.closest('#intensity .chip');if(i)setInt(+i.dataset.n);if(e.target.closest('#f button'))dirty=true});
+document.addEventListener('click',e=>{const c=e.target.closest('.chips .chip');if(c){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true');checkSafety();syncOther();if(c.dataset.v==='Other'&&c.getAttribute('aria-pressed')==='true'){const w=c.closest('.chips').nextElementSibling.querySelector('input');if(w)w.focus()}}const i=e.target.closest('#intensity .chip');if(i)setInt(+i.dataset.n);if(e.target.closest('#f button'))dirty=true});
 $('#f').addEventListener('input',()=>dirty=true);
 const picked=el=>[...document.querySelectorAll(el+' .chip[aria-pressed=true]')].map(b=>b.dataset.v);
 const setPicked=(el,vals)=>document.querySelectorAll(el+' .chip').forEach(b=>b.setAttribute('aria-pressed',vals.includes(b.dataset.v)));
@@ -246,17 +260,17 @@ function checkSafety(){const q=[...document.querySelectorAll('#quotes textarea')
 
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-function resetForm(){const d=new Date();$('#f').reset();$('#date').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;$('#time').value=`${pad(d.getHours())}:${pad(d.getMinutes())}`;setInt(3);['#triggers','#behaviors','#context'].forEach(s=>setPicked(s,[]));$('#quotes').innerHTML='';addQuote();editId=null;$('#formTitle').textContent='Log an outburst';$('#save').textContent='Save entry';$('#cancelEdit').hidden=true;checkSafety();dirty=false}
+function resetForm(){const d=new Date();$('#f').reset();$('#date').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;$('#time').value=`${pad(d.getHours())}:${pad(d.getMinutes())}`;setInt(3);['#triggers','#behaviors','#context'].forEach(s=>setPicked(s,[]));setDur(null);syncOther();fillLists();$('#quotes').innerHTML='';addQuote();editId=null;$('#formTitle').textContent='Log an outburst';$('#save').textContent='Save entry';$('#cancelEdit').hidden=true;checkSafety();dirty=false}
 $('#cancelEdit').onclick=()=>{resetForm();show('hist')};
 
 $('#f').onsubmit=e=>{e.preventDefault();
- const en={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:'outburst',date:$('#date').value,time:$('#time').value,intensity,duration:$('#dur').value?+$('#dur').value:null,triggers:picked('#triggers'),trigText:$('#trigText').value.trim(),behaviors:picked('#behaviors'),quotes:[...document.querySelectorAll('#quotes textarea')].map(t=>t.value.trim()).filter(Boolean),helped:$('#helped').value.trim(),where:$('#where').value.trim(),who:$('#who').value.trim(),context:picked('#context'),notes:$('#notes').value.trim()};
+ const en={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:'outburst',date:$('#date').value,time:$('#time').value,intensity,duration:getDur(),triggers:picked('#triggers'),triggerOther:picked('#triggers').includes('Other')?$('#trigOther').value.trim():'',behaviorOther:picked('#behaviors').includes('Other')?$('#behOther').value.trim():'',trigText:$('#trigText').value.trim(),behaviors:picked('#behaviors'),quotes:[...document.querySelectorAll('#quotes textarea')].map(t=>t.value.trim()).filter(Boolean),helped:$('#helped').value.trim(),where:$('#where').value.trim(),who:$('#who').value.trim(),context:picked('#context'),notes:$('#notes').value.trim()};
  en.slot=slotOf(en.time);
  if(editId)data=data.map(x=>x.id===editId?en:x);else data.push(en);
  const wasEdit=!!editId;store();toast(wasEdit?'Entry updated':'Entry saved');resetForm();show(wasEdit?'hist':'home')};
 
 function edit(id){const en=data.find(x=>x.id===id);if(!en)return;show('log');resetForm();editId=id;
- $('#date').value=en.date;$('#time').value=en.time;setInt(en.intensity);$('#dur').value=en.duration??'';setPicked('#triggers',en.triggers);$('#trigText').value=en.trigText;setPicked('#behaviors',en.behaviors);$('#quotes').innerHTML='';(en.quotes.length?en.quotes:['']).forEach(addQuote);$('#helped').value=en.helped;$('#where').value=en.where;$('#who').value=en.who;setPicked('#context',en.context||[]);$('#notes').value=en.notes;
+ $('#date').value=en.date;$('#time').value=en.time;setInt(en.intensity);setDur(en.duration??null);setPicked('#triggers',en.triggers);$('#trigOther').value=en.triggerOther||'';$('#behOther').value=en.behaviorOther||'';$('#trigText').value=en.trigText;setPicked('#behaviors',en.behaviors);$('#quotes').innerHTML='';(en.quotes.length?en.quotes:['']).forEach(addQuote);$('#helped').value=en.helped;$('#where').value=en.where;$('#who').value=en.who;setPicked('#context',en.context||[]);syncOther();$('#notes').value=en.notes;
  $('#formTitle').textContent=$('#hTitle').textContent='Edit entry';$('#save').textContent='Save changes';$('#cancelEdit').hidden=false;checkSafety();dirty=false;scrollTo(0,0)}
 
 let pending=null;
@@ -272,7 +286,7 @@ function filtered(){const days=+$('#range').value,q=$('#q').value.trim().toLower
  return live().filter(x=>x.date>=cut&&(!q||JSON.stringify(x).toLowerCase().includes(q))).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))}
 function render(){const L=filtered();$('#count').textContent=live().length;
  $('#list').innerHTML=L.length?L.map(x=>`<div class="card"><div class="top"><span class="when">${esc(fmtDate(x.date))} · ${esc(fmtTime(x.time))}</span><span class="mute">${esc(x.slot)}</span></div>
- <div style="margin:6px 0"><span class="pill">Intensity ${x.intensity}/5</span>${x.duration!=null?`<span class="pill">${x.duration} min</span>`:''}${x.triggers.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}${x.behaviors.map(t=>`<span class="pill ${DANGER.has(t)?'w':''}">${esc(t)}</span>`).join('')}</div>
+ <div style="margin:6px 0"><span class="pill">Intensity ${x.intensity}/5</span>${x.duration!=null?`<span class="pill">${esc(fmtDur(x.duration))}</span>`:''}${trigL(x).map(t=>`<span class="pill">${esc(t)}</span>`).join('')}${behL(x).map(t=>`<span class="pill ${DANGER.has(t)?'w':''}">${esc(t)}</span>`).join('')}</div>
  ${x.trigText?`<div><b>Before:</b> ${esc(x.trigText)}</div>`:''}${x.quotes.map(q=>`<blockquote>“${esc(q)}”</blockquote>`).join('')}
  ${x.helped?`<div><b>Helped:</b> ${esc(x.helped)}</div>`:''}${x.where||x.who?`<div class="mute">${esc([x.where,x.who].filter(Boolean).join(' · '))}</div>`:''}${x.context?.length?`<div class="mute">Context: ${esc(x.context.join(', '))}</div>`:''}${x.notes?`<div class="mute">${esc(x.notes)}</div>`:''}
  <div class="noprint" style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-edit="${esc(x.id)}">Edit</button><button class="btn sm" data-del="${esc(x.id)}">Delete</button></div></div>`).join(''):`<p class="mute">${live().length?'No entries match.':'No outbursts logged yet.'}</p>`;
@@ -288,18 +302,18 @@ function clock(L){const hrs=Array(24).fill(0);L.forEach(x=>hrs[+x.time.slice(0,2
  const lab=[[0,'12am'],[6,'6am'],[12,'12pm'],[18,'6pm']].map(([h,t])=>{const a=(h/24)*2*Math.PI-Math.PI/2;return `<text x="${100+28*Math.cos(a)}" y="${104+28*Math.sin(a)}" text-anchor="middle" font-size="9" fill="var(--mute)">${t}</text>`}).join('');
  return `<div class="card"><b>When in the day (24-hour clock)</b><svg class="clock" viewBox="0 0 200 200" role="img" aria-label="Outbursts by hour of day">${seg}${lab}</svg><p class="mute" style="margin:0;text-align:center">Longer petals = more outbursts starting in that hour</p></div>`}
 function renderPat(L){if(!L.length){$('#pat').innerHTML='<p class="mute">Patterns appear once you have a few entries.</p>';return}
- const avg=(L.reduce((s,x)=>s+x.intensity,0)/L.length).toFixed(1),dl=L.filter(x=>x.duration!=null),ad=dl.length?Math.round(dl.reduce((s,x)=>s+x.duration,0)/dl.length):'–';
+ const avg=(L.reduce((s,x)=>s+x.intensity,0)/L.length).toFixed(1),dl=L.filter(x=>x.duration!=null),ad=dl.length?fmtDur(Math.round(dl.reduce((s,x)=>s+x.duration,0)/dl.length)):'–';
  const wd=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
  const flagged=L.filter(x=>x.behaviors.some(b=>DANGER.has(b)));
- $('#pat').innerHTML=`<div class="stat"><div><b>${L.length}</b><span>outbursts</span></div><div><b>${avg}</b><span>avg intensity /5</span></div><div><b>${ad}</b><span>avg minutes</span></div></div>
+ $('#pat').innerHTML=`<div class="stat"><div><b>${L.length}</b><span>outbursts</span></div><div><b>${avg}</b><span>avg intensity /5</span></div><div><b>${ad}</b><span>avg length</span></div></div>
  ${flagged.length?`<div class="safety"><b>${flagged.length} entr${flagged.length>1?'ies':'y'} involved self-harm or talk of not wanting to live.</b> Please share these with ${esc(pr().pos)} therapist or doctor. US: call or text 988 any time.</div>`:''}
- ${clock(L)}${bars('Time of day',tally(L,x=>x.slot),SLOTS.map(s=>s[0]))}${bars('Most common triggers',tally(L,x=>x.triggers.length?x.triggers:'Not recorded'))}${bars('Day of the week',tally(L,x=>wd[(new Date(x.date+'T12:00').getDay()+6)%7]),wd)}${bars('What it looked like',tally(L,x=>x.behaviors))}${bars('Context that day',tally(L,x=>x.context||[]))}`}
+ ${clock(L)}${bars('Time of day',tally(L,x=>x.slot),SLOTS.map(s=>s[0]))}${bars('Most common triggers',tally(L,x=>x.triggers.length?trigL(x):'Not recorded'))}${bars('Day of the week',tally(L,x=>wd[(new Date(x.date+'T12:00').getDay()+6)%7]),wd)}${bars('What it looked like',tally(L,x=>behL(x)))}${bars('Context that day',tally(L,x=>x.context||[]))}`}
 
 function download(name,text,type){if(window.Android){toast(Android.saveFile(name,text,type));return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const stamp=()=>new Date().toISOString().slice(0,10);
 $('#bJson').onclick=()=>download(`calm-log-backup-${stamp()}.json`,backupText(),'application/json');
 $('#bSaveAs').onclick=()=>NAT?Android.saveAs(`calm-log-backup-${stamp()}.json`,backupText(),'application/json'):download(`calm-log-backup-${stamp()}.json`,backupText(),'application/json');
-$('#bCsv').onclick=()=>{const cols=['date','time','slot','intensity','duration','triggers','trigText','behaviors','quotes','helped','where','who','context','notes'];const c=v=>`"${String(Array.isArray(v)?v.join('; '):v??'').replace(/"/g,'""')}"`;download(`calm-log-${stamp()}.csv`,'﻿'+[cols.join(','),...live().map(x=>cols.map(k=>c(x[k])).join(','))].join('\r\n'),'text/csv')};
+$('#bCsv').onclick=()=>{const cols=['date','time','slot','intensity','duration','triggers','trigText','behaviors','quotes','helped','where','who','context','notes'];const c=v=>`"${String(Array.isArray(v)?v.join('; '):v??'').replace(/"/g,'""')}"`;download(`calm-log-${stamp()}.csv`,'﻿'+[cols.join(','),...live().map(x=>cols.map(k=>c(k==='triggers'?trigL(x):k==='behaviors'?behL(x):x[k])).join(','))].join('\r\n'),'text/csv')};
 $('#bPrint').onclick=()=>{applyProf();if(window.Android){show('hist');document.getElementById('s-pat').hidden=false;setTimeout(()=>Android.print(),300);return}show('hist');setTimeout(()=>{document.getElementById('s-pat').hidden=false;print();show('more')},100)};
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const ents=Array.isArray(j)?j:j.entries;if(!Array.isArray(ents))throw 0;const ids=new Set(data.map(x=>x.id));let n=0;if(!prof&&j.profile&&PR[j.profile.pr]){prof={name:String(j.profile.name||'').slice(0,40),pr:j.profile.pr};saveProf()}ents.forEach(x=>{if(x&&x.id&&x.date&&x.time&&!ids.has(x.id)){fixOld(x);x.slot=slotOf(x.time);x.triggers??=[];x.behaviors??=[];x.quotes??=[];data.push(x);n++}});store();render();toast(`Restored ${n} new entr${n===1?'y':'ies'}`)}catch(_){toast('That file is not a Calm Log backup')}e.target.value=''};
 
@@ -329,7 +343,7 @@ function renderHome(){
  const D=live(),wk=ymd(new Date(Date.now()-6*864e5)),W=D.filter(x=>x.date>=wk);
  const sorted=[...D].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  const last=sorted[0];
- const m=ymd(new Date(Date.now()-29*864e5)),M=D.filter(x=>x.date>=m),tc=tally(M,x=>x.triggers.filter(t=>t!=='Unknown'));const avg=M.length?(M.reduce((a,x)=>a+x.intensity,0)/M.length).toFixed(1):'–';const top=Object.keys(tc).sort((a,b)=>tc[b]-tc[a])[0];
+ const m=ymd(new Date(Date.now()-29*864e5)),M=D.filter(x=>x.date>=m),tc=tally(M,x=>trigL(x).filter(t=>t!=='Unknown'));const avg=M.length?(M.reduce((a,x)=>a+x.intensity,0)/M.length).toFixed(1):'–';const top=Object.keys(tc).sort((a,b)=>tc[b]-tc[a])[0];
  $('#glance').innerHTML=`<div class="stat" style="margin-top:16px"><div><b>${W.length}</b><span>last 7 days</span></div><div><b>${M.length}</b><span>last 30 days</span></div><div><b>${avg}</b><span>avg intensity (30 days)</span></div></div>
  <div class="card"><div class="big">${last?esc(ago(daysAgo(last.date))):'None yet'}</div><div class="mute">last outburst${top?` · most common trigger this month: <b>${esc(top)}</b> (${tc[top]})`:''}</div></div>
  ${last?`<div class="card"><div class="mute">Most recent entry</div><div><span class="pill">Intensity ${last.intensity}/5</span> <b>${esc(fmtDate(last.date))} · ${esc(fmtTime(last.time))}</b></div>${last.trigText?`<div class="mute">${esc(last.trigText)}</div>`:''}</div>`:`<p class="mute">Nothing logged yet.</p>`}`}
